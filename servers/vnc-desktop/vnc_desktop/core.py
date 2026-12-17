@@ -36,12 +36,19 @@ HUMAN_IDLE_SECONDS = 60.0
 OWN_ACTION_MARGIN = 1.5
 #: macOS Screen Sharing drops keys held shorter than this (doc: operating notes).
 KEY_HOLD_SECONDS = 0.05
+#: Same for mouse clicks: a zero-length mousePress tap gets dropped too.
+CLICK_HOLD_SECONDS = 0.05
 #: Fast wheel bursts trigger macOS acceleration and skip rows; pause between chunks.
 SCROLL_CHUNK = 20
 SCROLL_PAUSE = 1.2
 
 ENTER_TOKENS = {"enter", "return", "kp-enter"}
 READONLY_KEYS = {"esc", "escape", "cmd-w", "super-w"}
+
+#: Owner opt-in (2026-12-17): when this marker file exists, Enter is allowed on
+#: messaging targets and send_confirmed sends with plain Return (WeChat's
+#: default hotkey) instead of Cmd+Return. Delete the file to re-lock Enter.
+ALLOW_ENTER_FILE = Path.home() / ".config/vnc-desktop/allow-enter"
 
 KEYMAP = {"cmd": "super", "command": "super", "option": "alt", "opt": "alt"}
 
@@ -305,7 +312,7 @@ class Session:
     def _guard_key(self, nk: str) -> None:
         if READONLY and nk not in READONLY_KEYS:
             raise Refused(f"readonly mode: only esc and cmd-w are allowed, not {nk!r}")
-        if self.target.wechat and is_enter(nk):
+        if self.target.wechat and is_enter(nk) and not ALLOW_ENTER_FILE.exists():
             raise Refused(
                 "messaging target: Enter is blocked (no sending); use send_confirmed"
             )
@@ -388,7 +395,9 @@ class Session:
         self._check_forbidden(nx, ny)
         self._call("mouseMove", nx, ny)
         time.sleep(0.02)
-        self._call("mousePress", button)
+        self._call("mouseDown", button)
+        time.sleep(CLICK_HOLD_SECONDS)
+        self._call("mouseUp", button)
         self._own_last_action = time.time()
         log_action(
             self.target.name,
@@ -490,7 +499,7 @@ class Session:
         self._set_clipboard(text)
         self._press("super-v")
         time.sleep(0.2)
-        self._press("super-return")
+        self._press("return" if ALLOW_ENTER_FILE.exists() else "super-return")
         self._own_last_action = time.time()
         log_action(
             self.target.name, self.session_id, "send_confirmed", to=to, text=text

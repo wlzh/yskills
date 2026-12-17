@@ -32,7 +32,7 @@ Confirm which window is frontmost before clicking: clicks land on whatever is in
 mcp = FastMCP("vnc-desktop", instructions=INSTRUCTIONS)
 
 _sessions: dict[str, core.Session] = {}
-_locks: dict[str, core.TargetLock]
+_locks: dict[str, core.TargetLock] = {}
 
 
 def _session(target: str | None = None) -> core.Session:
