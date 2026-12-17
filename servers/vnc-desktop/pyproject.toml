@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vnc-desktop"
+version = "0.1.0"
+description = "Agent MCP server: drive a Mac desktop over VNC with guards (Intel / local-Mac adaptation of lycfyi/yskills docs/vnc-agent-desktop.md)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "vncdotool>=1.0.0",
+    "mcp>=1.2.0,<2.0.0",
+    "pillow>=10.0.0",
+]
+
+[project.scripts]
+vnc-desktop = "vnc_desktop.server:main"
+vnc-desktop-cli = "vnc_desktop.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["vnc_desktop*"]
