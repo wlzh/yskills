@@ -61,10 +61,20 @@ sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resourc
 claude mcp add --scope user vnc-desktop -- ~/.local/share/vnc-desktop/venv/bin/vnc-desktop
 ```
 
-Note: the built-in VNC server listens on all interfaces, and the legacy VNC
-password is not strong. Keep the machine on a trusted network or block 5900 at
-the firewall; the server itself only ever connects to the hosts in
-`targets.json`.
+Note: the legacy VNC password is capped at **8 characters** by the protocol
+(the DES challenge takes an 8-byte key) — use 8 chars of full-charset random.
+The built-in VNC server listens on all interfaces, so this setup also installs
+a pf rule that blocks port 5900 from everything except loopback:
+
+```bash
+echo 'block drop in quick on ! lo0 proto tcp from any to any port 5900' \
+  | sudo pfctl -a com.apple/vnc-desktop -f -
+# persisted at boot by /Library/LaunchDaemons/com.vnc-desktop.pf.plist
+# + /etc/pf.anchors/vnc-desktop — remove both to undo.
+```
+
+Only processes on this Mac (the agent) can connect; verified from an external
+host. The server itself only ever connects to the hosts in `targets.json`.
 
 ## Tool permissions (important)
 

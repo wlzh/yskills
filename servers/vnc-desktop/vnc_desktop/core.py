@@ -213,16 +213,33 @@ class Session:
     def _connect(self):
         try:
             from vncdotool import api as vncapi
+            from vncdotool.client import VNCDoToolClient, VNCDoToolFactory
+            from vncdotool.const import AuthTypes
         except ImportError as e:
             raise Refused(
                 "vncdotool is not installed in this interpreter; see README"
             ) from e
+
+        factory_class = VNCDoToolFactory
+        if not self.target.username:
+            # macOS Screen Sharing offers ARD (30) and legacy VNC auth (2);
+            # vncdotool picks the highest type, walks into ARD and prompts
+            # interactively for a username (EOFError under an agent). Without
+            # a configured username, speak the legacy VNC password instead.
+            class VncOnlyClient(VNCDoToolClient):
+                SUPPORTED_AUTHS = {AuthTypes.VNC_AUTHENTICATION}
+
+            class VncOnlyFactory(VNCDoToolFactory):
+                protocol = VncOnlyClient
+
+            factory_class = VncOnlyFactory
         addr = f"{self.target.host}::{self.target.port}"
         try:
             self._client = vncapi.connect(
                 addr,
                 password=self.target.password,
                 username=self.target.username,
+                factory_class=factory_class,
                 timeout=15,
             )
         except Exception as e:
